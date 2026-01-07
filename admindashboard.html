@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Admin Dashboard — Capital Annex</title>
+  <link rel="stylesheet" href="styles.css">
+  
+
+  <style>
+    .admin-wrapper { padding:20px; max-width:1100px; margin:auto; }
+    table { width:100%; border-collapse:collapse; margin-top:15px; }
+    th, td { padding:10px; border:1px solid #ddd; }
+    th { background:#0f255b; color:#fff; }
+    .card { margin-top:15px; }
+    .btn { padding:6px 10px; border-radius:8px; border:none; cursor:pointer; }
+    .primary { background:#1c63ff; color:#fff; }
+    .danger { background:#d9534f; color:#fff; }
+  </style>
+</head>
+
+<body>
+<header class="navbar">
+  <div class="container nav-content">
+    <h1 class="logo">Admin Panel</h1>
+    <nav>
+      <a href="dashboard.html">User Dashboard</a>
+      <a href="auth.html" id="logoutBtn">Logout</a>
+    </nav>
+  </div>
+</header>
+
+<div class="admin-wrapper">
+  <h2>All Users</h2>
+  <p class="muted">Manage balances and view transaction history.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Balance (£)</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="userRows"></tbody>
+  </table>
+
+  <!-- TRANSACTIONS PANEL -->
+  <div id="txPanel" class="card" style="display:none;">
+    <h3>Transaction History</h3>
+    <p id="txUser"></p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Amount</th>
+          <th>Note</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody id="txRows"></tbody>
+    </table>
+  </div>
+</div>
+
+<script type="module">
+import { auth, db } from "./firebase.js";
+
+import { 
+  onAuthStateChanged, 
+  signOut 
+} from "https://www.gstatic.com/firebasejs/10.10.0/firebase-auth.js";
+
+import { 
+  collection, getDocs, doc, updateDoc, getDoc 
+} from "https://www.gstatic.com/firebasejs/10.10.0/firebase-firestore.js";
+
+const tbody = document.getElementById("userRows");
+const txPanel = document.getElementById("txPanel");
+const txRows  = document.getElementById("txRows");
+const txUser  = document.getElementById("txUser");
+
+/* LOGIN GUARD + ADMIN CHECK */
+onAuthStateChanged(auth, async (user)=>{
+  if (!user) return location.href = "auth.html";
+
+  const adminDoc = await getDoc(doc(db,"users",user.uid));
+  if (!adminDoc.exists() || adminDoc.data().role !== "admin") {
+    alert("Admins only");
+    return location.href = "dashboard.html";
+  }
+
+  loadUsers();
+});
+
+/* LOAD ALL USERS */
+async function loadUsers(){
+  const snap = await getDocs(collection(db,"users"));
+  tbody.innerHTML = "";
+
+  snap.forEach(u=>{
+    const data = u.data();
+    const row = document.createElement("tr");
+
+    row.innerHTML = `
+      <td>${data.name}</td>
+      <td>${data.email}</td>
+
+      <td>
+        <input type="number" id="bal-${u.id}" value="${data.balance || 0}" style="width:100px;">
+      </td>
+
+      <td>
+        <button class="btn primary" onclick="updateBalance('${u.id}')">Save</button>
+        <button class="btn" onclick="viewTx('${u.id}','${data.name}')">History</button>
+      </td>
+    `;
+
+    tbody.appendChild(row);
+  });
+}
+
+/* UPDATE BALANCE */
+window.updateBalance = async function(uid){
+  const newBalance = Number(document.getElementById("bal-"+uid).value);
+
+  await updateDoc(doc(db,"users",uid),{ balance:newBalance });
+  alert("Balance updated");
+}
+
+/* VIEW TRANSACTIONS */
+window.viewTx = async function(uid,name){
+  const d = await getDoc(doc(db,"users",uid));
+  const user = d.data();
+
+  txUser.innerText = `User: ${name}`;
+  txRows.innerHTML = "";
+
+  (user.transactions || []).forEach(tx=>{
+    txRows.innerHTML += `
+      <tr>
+        <td>${tx.type}</td>
+        <td>£${tx.amount}</td>
+        <td>${tx.note || ""}</td>
+        <td>${new Date(tx.date).toLocaleString()}</td>
+      </tr>`;
+  });
+
+  txPanel.style.display = "block";
+}
+
+/* LOGOUT */
+document.getElementById("logoutBtn").onclick = ()=> signOut(auth);
+</script>
+
+<script src="firebase.js" type="module"></script>
+
+</body>
+</html>

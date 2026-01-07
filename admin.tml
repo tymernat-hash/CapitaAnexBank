@@ -1,0 +1,24 @@
+<h2>Admin — Users</h2>
+<table border="1" id="userTable">
+<thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead>
+<tbody></tbody>
+</table>
+
+<script type="module">
+import { auth, db } from "./firebase.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.10.0/firebase-auth.js";
+import { collection, getDocs } from "https://www.gstatic.com/firebasejs/10.10.0/firebase-firestore.js";
+
+onAuthStateChanged(auth, async (user)=>{
+  if (!user) return location.href="auth.html";
+
+  // TODO: only allow admins
+  const usersSnap = await getDocs(collection(db,"users"));
+  const tbody = document.querySelector("#userTable tbody");
+
+  usersSnap.forEach(doc=>{
+    const u = doc.data();
+    tbody.innerHTML += `<tr><td>${u.name}</td><td>${u.email}</td><td>${u.role}</td></tr>`;
+  });
+});
+</script>

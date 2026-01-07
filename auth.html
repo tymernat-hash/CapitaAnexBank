@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Capital Annex Bank — Login / Create Account</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .auth-wrapper {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(180deg, #081b42, #0f255b);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: #fff;
+      padding: 28px;
+      border-radius: 16px;
+      box-shadow: 0 16px 30px rgba(0,0,0,.15);
+    }
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      margin-bottom: 20px;
+      border-radius: 12px;
+      background: #f1f3fb;
+      overflow: hidden;
+    }
+    .auth-tab {
+      padding: 10px 0;
+      text-align: center;
+      cursor: pointer;
+      font-weight: 600;
+      color: #4a4f63;
+    }
+    .auth-tab.active {
+      background: linear-gradient(135deg, var(--blue), var(--teal));
+      color: #fff;
+    }
+    .auth-form { display: grid; gap: 10px; }
+    .auth-form input {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #d9dce8;
+    }
+    .muted { font-size: 13px; color: #6b7280; text-align: center; }
+    .link { color: var(--blue); cursor: pointer; }
+  </style>
+</head>
+
+<script src="firebase.js" type="module"></script>
+
+<body>
+  <header class="navbar">
+    <div class="container nav-content">
+      <h1 class="logo">Capital Annex Bank</h1>
+      <nav>
+        <a href="index.html">Home</a>
+        <button class="btn-primary">Help</button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <div id="loginTab" class="auth-tab active">Log In</div>
+        <div id="signupTab" class="auth-tab">Create Account</div>
+      </div>
+
+      <!-- LOGIN -->
+<form id="loginForm" class="auth-form">
+  <input id="loginEmail" type="email" placeholder="Email address" required />
+  <input id="loginPassword" type="password" placeholder="Password" required />
+  <label><input type="checkbox" /> Remember me</label>
+  <button class="btn-primary" type="submit">Log In</button>
+  <p class="muted">Forgot password? <span class="link">Reset</span></p>
+</form>
+
+
+      <!-- SIGNUP -->
+      <form id="signupForm" class="auth-form" style="display:none;">
+        <input id="signupName" type="text" placeholder="Full name" required />
+        <input id="signupEmail" type="email" placeholder="Email address" required />
+        <input id="signupPassword" type="password" placeholder="Create password" required />
+        <input type="password" placeholder="Confirm password" required />
+  <button class="btn-primary" type="submit">Create Account</button>
+
+  <p class="muted">
+    Already have an account?
+    <span class="link" onclick="switchToLogin()">Log in</span>
+  </p>
+</form>
+
+    </div>
+  </div>
+
+  <script type="module">
+import { auth, db } from "./firebase.js";
+import { 
+  createUserWithEmailAndPassword, 
+  signInWithEmailAndPassword 
+} from "https://www.gstatic.com/firebasejs/10.10.0/firebase-auth.js";
+
+import { setDoc, doc } from "https://www.gstatic.com/firebasejs/10.10.0/firebase-firestore.js";
+
+signupForm.addEventListener("submit", async (e)=> {
+  e.preventDefault();
+
+  const name = signupName.value;
+  const email = signupEmail.value;
+  const pass  = signupPassword.value;
+
+  const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
+
+  await setDoc(doc(db, "users", userCredential.user.uid), {
+    name,
+    email,
+    role: "user",
+    createdAt: Date.now()
+  });
+
+  window.location.href = "dashboard.html";
+});
+
+loginForm.addEventListener("submit", async (e)=> {
+  e.preventDefault();
+  await signInWithEmailAndPassword(auth, loginEmail.value, loginPassword.value);
+  window.location.href = "dashboard.html";
+});
+</script>
+
+</body>
+</html>
